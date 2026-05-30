@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+
+
+{% block extra_head %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+
+<style>.font-display { font-family: 'Playfair Display', Georgia, serif; }</style>
+
+{% endblock %}
+
+
+
+{% block title %}Manage Listing{% endblock %}
+
+
+
+{% block content %}
+
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+
+        <div>
+
+            <a href="{% url 'landowner_dashboard' %}" class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-emerald-900 mb-3">
+
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+
+                Dashboard
+
+            </a>
+
+            <p class="text-xs uppercase tracking-widest text-emerald-900 mb-1">Listing management</p>
+
+            <h1 class="font-display text-2xl sm:text-3xl font-semibold text-slate-900">{{ asset.title }}</h1>
+
+        </div>
+
+        <span class="text-xs px-3 py-1 border rounded-md capitalize
+
+            {% if asset.is_published %}border-emerald-900 text-emerald-900{% else %}border-slate-200 text-slate-500{% endif %}">
+
+            {% if asset.is_published %}Published{% else %}Draft{% endif %}
+
+        </span>
+
+    </div>
+
+
+
+    <div class="grid lg:grid-cols-3 gap-8">
+
+        <div class="lg:col-span-2 space-y-8">
+
+
+
+            {# Verification pipeline #}
+
+            <div>
+
+                <h2 class="text-xs uppercase tracking-wide text-slate-500 mb-3">Verification pipeline</h2>
+
+                <div class="border border-slate-200 rounded-md bg-white divide-y divide-slate-200">
+
+                    {% for tier in verification_summary %}
+
+                    <div class="flex items-center gap-4 px-4 py-3.5">
+
+                        <div class="w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-xs font-semibold border
+
+                            {% if tier.status == 'passed' %}bg-emerald-900 text-white border-emerald-900
+
+                            {% elif tier.status == 'failed' %}bg-red-50 text-red-700 border-red-200
+
+                            {% else %}bg-slate-50 text-slate-400 border-slate-200{% endif %}">
+
+                            {% if tier.status == 'passed' %}✓{% else %}{{ tier.tier }}{% endif %}
+
+                        </div>
+
+                        <div class="flex-1 min-w-0">
+
+                            <p class="text-sm text-slate-800">{{ tier.label }}</p>
+
+                            {% if tier.notes %}<p class="text-xs text-slate-400 mt-0.5">{{ tier.notes }}</p>{% endif %}
+
+                        </div>
+
+                        <span class="shrink-0 text-xs px-2 py-0.5 border rounded-md capitalize
+
+                            {% if tier.status == 'passed' %}text-emerald-900 border-emerald-900
+
+                            {% else %}text-slate-500 border-slate-200{% endif %}">{{ tier.status }}</span>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+
+            {# Chief stamp upload — tier 3 #}
+
+            {% if show_chief_upload %}
+
+            <div class="border border-slate-200 rounded-md bg-white p-5">
+
+                <h2 class="text-sm font-semibold text-slate-900 mb-1">Tier 3 — Chief authorization</h2>
+
+                <p class="text-xs text-slate-500 mb-4">Upload the local chief authorization stamp to advance verification.</p>
+
+                <form method="post" enctype="multipart/form-data" class="space-y-4">
+
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="chief_stamp">
+
+                    {{ chief_form.chief_authorization_file }}
+
+                    <button type="submit" class="px-4 py-2.5 bg-emerald-900 text-white text-sm rounded-md hover:bg-emerald-800">Upload stamp</button>
+
+                </form>
+
+            </div>
+
+            {% endif %}
+
+
+
+            {# Photos #}
+
+            <div>
+
+                <h2 class="text-xs uppercase tracking-wide text-slate-500 mb-3">Listing photos</h2>
+
+                {% if photos %}
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+
+                    {% for photo in photos %}
+
+                    <div class="border border-slate-200 rounded-md overflow-hidden aspect-[4/3] bg-slate-100">
+
+                        <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:asset.title }}" class="w-full h-full object-cover">
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data" class="border border-slate-200 rounded-md bg-white p-5 space-y-3">
+
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="add_photo">
+
+                    {{ photo_form.image }}
+
+                    {{ photo_form.caption }}
+
+                    <button type="submit" class="px-4 py-2.5 border border-emerald-900 text-emerald-900 text-sm rounded-md hover:bg-emerald-50">Add photo</button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+
+
+        {# Sidebar — visits #}
+
+        <div class="space-y-6">
+
+            {% if pending_visits %}
+
+            <div class="border border-slate-200 rounded-md bg-white overflow-hidden">
+
+                <div class="bg-emerald-900 px-4 py-2">
+
+                    <p class="text-xs uppercase tracking-wide text-emerald-100">Pending visit requests</p>
+
+                </div>
+
+                <div class="divide-y divide-slate-200">
+
+                    {% for visit in pending_visits %}
+
+                    <div class="p-4">
+
+                        <p class="text-sm font-medium text-slate-800">{{ visit.investor.username }}</p>
+
+                        {% if visit.preferred_date %}<p class="text-xs text-slate-500 mt-1">Preferred: {{ visit.preferred_date|date:"M j, Y" }}</p>{% endif %}
+
+                        {% if visit.investor_note %}<p class="text-xs text-slate-500 mt-1">{{ visit.investor_note }}</p>{% endif %}
+
+                        <a href="{% url 'schedule_visit' visit.pk %}" class="inline-block mt-3 text-xs px-3 py-1.5 bg-emerald-900 text-white rounded-md hover:bg-emerald-800">Schedule</a>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            {% endif %}
+
+
+
+            <div class="border border-slate-200 rounded-md bg-white p-5">
+
+                <p class="text-xs uppercase tracking-wide text-slate-500 mb-3">Quick links</p>
+
+                <div class="space-y-2">
+
+                    <a href="{% url 'site_visits' %}" class="block text-sm text-emerald-900 hover:underline">All visit requests</a>
+
+                    <a href="{% url 'messages_inbox' %}" class="block text-sm text-emerald-900 hover:underline">Messages</a>
+
+                    {% if asset.is_published %}
+
+                    <a href="{% url 'asset_detail' asset.pk %}" class="block text-sm text-emerald-900 hover:underline">View public listing</a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+

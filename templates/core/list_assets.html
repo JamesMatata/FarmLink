@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>.font-display{font-family:'Playfair Display',Georgia,serif}</style>
+{% endblock %}
+{% block title %}My Listings{% endblock %}
+{% block content %}
+<section class="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+        <div>
+            <p class="text-xs uppercase tracking-widest text-emerald-900 mb-2">Listings</p>
+            <h1 class="font-display text-3xl font-semibold text-slate-900">My listings</h1>
+        </div>
+        <a href="{% url 'create_asset' %}" class="px-5 py-2.5 bg-emerald-900 text-white text-sm rounded-md hover:bg-emerald-800 text-center">New listing</a>
+    </div>
+    {% if assets %}
+    <div class="space-y-4">
+        {% for asset in assets %}
+        <div class="border border-slate-200 rounded-md bg-white overflow-hidden flex flex-col sm:flex-row">
+            {% if asset.primary_photo %}
+            <div class="sm:w-40 h-32 sm:h-auto shrink-0 bg-slate-100">
+                <img src="{{ asset.primary_photo.image.url }}" alt="" class="w-full h-full object-cover">
+            </div>
+            {% else %}
+            <div class="sm:w-40 h-24 sm:h-auto shrink-0 bg-emerald-900 flex items-center justify-center">
+                <span class="text-xs text-emerald-200 uppercase tracking-wide">{{ asset.get_asset_type_display }}</span>
+            </div>
+            {% endif %}
+            <div class="p-5 flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-medium text-slate-900">{{ asset.title }}</h2>
+                    <p class="text-xs text-slate-500 mt-1">{{ asset.location_general }}</p>
+                    <p class="text-sm text-emerald-900 mt-2">{{ asset.lease_price|floatformat:0 }} KES / {{ asset.billing_cycle }}</p>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="text-xs capitalize {% if asset.is_published %}text-emerald-900{% else %}text-slate-400{% endif %}">Tier {{ asset.verification_tier }}/4 · {% if asset.is_published %}Published{% else %}Draft{% endif %}</p>
+                    <a href="{% url 'manage_listing' asset.pk %}" class="inline-block mt-2 text-xs px-4 py-2 border border-emerald-900 text-emerald-900 rounded-md hover:bg-emerald-50">Manage</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="border border-slate-200 rounded-md bg-white p-12 text-center">
+        <p class="text-sm text-slate-600 mb-4">No listings yet.</p>
+        <a href="{% url 'create_asset' %}" class="text-sm text-emerald-900 hover:underline">Create your first listing</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

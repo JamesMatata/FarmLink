@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>.font-display{font-family:'Playfair Display',Georgia,serif}</style>
+{% endblock %}
+{% block title %}Landowner Dashboard{% endblock %}
+{% block content %}
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="mb-10">
+        <p class="text-xs uppercase tracking-widest text-emerald-900 mb-2">Landowner dashboard</p>
+        <h1 class="font-display text-3xl font-semibold text-slate-900 mb-1">Welcome, {{ user.profile.legal_full_name|default:user.username }}</h1>
+        <p class="text-sm text-slate-500">Manage listings, verification, and visit requests.</p>
+    </div>
+    <div class="grid sm:grid-cols-3 gap-4 mb-10">
+        <div class="border border-slate-200 rounded-md p-5 bg-white">
+            <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">Published</p>
+            <p class="text-2xl font-semibold text-emerald-900">{{ published_count }}</p>
+        </div>
+        <div class="border border-slate-200 rounded-md p-5 bg-white">
+            <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">Drafts</p>
+            <p class="text-2xl font-semibold text-slate-900">{{ draft_count }}</p>
+        </div>
+        <div class="border border-slate-200 rounded-md p-5 bg-white">
+            <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">Pending visits</p>
+            <p class="text-2xl font-semibold text-slate-900">{{ pending_visits|length }}</p>
+        </div>
+    </div>
+    <div class="grid sm:grid-cols-3 gap-4 mb-12">
+        <a href="{% url 'create_asset' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors">
+            <p class="text-sm font-medium text-emerald-900 mb-1">New listing</p>
+            <p class="text-xs text-slate-500">List a farm or agricultural space</p>
+        </a>
+        <a href="{% url 'list_assets' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors">
+            <p class="text-sm font-medium text-emerald-900 mb-1">My listings</p>
+            <p class="text-xs text-slate-500">View and manage all listings</p>
+        </a>
+        <a href="{% url 'site_visits' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors">
+            <p class="text-sm font-medium text-emerald-900 mb-1">Site visits</p>
+            <p class="text-xs text-slate-500">Schedule investor inspections</p>
+        </a>
+    </div>
+    {% if pending_visits %}
+    <div class="mb-12">
+        <h2 class="text-xs uppercase tracking-wide text-slate-500 mb-3">Action required</h2>
+        <div class="border border-slate-200 rounded-md bg-white divide-y divide-slate-200">
+            {% for visit in pending_visits %}
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-medium text-slate-900">{{ visit.asset.title }}</p>
+                    <p class="text-xs text-slate-500">From {{ visit.investor.username }}{% if visit.preferred_date %} · Preferred {{ visit.preferred_date|date:"M j" }}{% endif %}</p>
+                </div>
+                <a href="{% url 'schedule_visit' visit.pk %}" class="text-xs px-4 py-2 bg-emerald-900 text-white rounded-md hover:bg-emerald-800 shrink-0 text-center">Schedule visit</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% if assets %}
+    <div>
+        <h2 class="text-xs uppercase tracking-wide text-slate-500 mb-3">Your listings</h2>
+        <div class="border border-slate-200 rounded-md bg-white divide-y divide-slate-200">
+            {% for asset in assets %}
+            <a href="{% url 'manage_listing' asset.pk %}" class="flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors">
+                <div>
+                    <p class="text-sm font-medium text-slate-900">{{ asset.title }}</p>
+                    <p class="text-xs text-slate-500">Tier {{ asset.verification_tier }}/4 · {% if asset.is_published %}Published{% else %}Draft{% endif %}</p>
+                </div>
+                <span class="text-xs text-emerald-900">Manage →</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

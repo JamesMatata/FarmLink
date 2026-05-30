@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FarmLink{% endblock %} — Marketplace for Farming Opportunities</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        agri: {
+                            DEFAULT: '#064e3b',
+                            900: '#064e3b',
+                            950: '#011a14',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-white text-slate-800 antialiased flex flex-col min-h-screen {% block body_class %}{% endblock %}">
+
+    {# ── Top utility strip ── #}
+    <div class="bg-agri-950 text-white text-xs py-2 px-4">
+        <div class="max-w-6xl mx-auto flex items-center justify-end">
+            <a href="{% url 'create_asset' %}"
+               class="hover:text-emerald-200 transition-colors tracking-wide">
+                List Your Farm/Space
+            </a>
+        </div>
+    </div>
+
+    {# ── Main navbar ── #}
+    <header class="border-b border-slate-200 bg-white sticky top-0 z-40" x-data="{ mobileOpen: false }">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center justify-between h-14 md:h-16">
+
+                {# Brand #}
+                <a href="{% url 'index' %}" class="text-lg sm:text-xl font-bold text-emerald-900 tracking-tight shrink-0">
+                    FarmLink
+                </a>
+
+                {# Desktop center nav #}
+                <nav class="hidden md:flex items-center space-x-6 text-sm">
+                    <a href="{% url 'browse' %}" class="text-slate-600 hover:text-emerald-900 transition-colors">Browse</a>
+                    <a href="{% url 'wizard' %}" class="text-slate-600 hover:text-emerald-900 transition-colors">Discover</a>
+                    <a href="{% url 'chat' %}" class="text-slate-600 hover:text-emerald-900 transition-colors">Assistant</a>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'messages_inbox' %}" class="relative text-slate-600 hover:text-emerald-900 transition-colors">
+                        Messages
+                        {% if unread_messages %}<span class="absolute -top-1.5 -right-3 min-w-[1rem] h-4 px-1 text-[10px] font-medium bg-emerald-900 text-white rounded-md flex items-center justify-center">{{ unread_messages }}</span>{% endif %}
+                    </a>
+                    <a href="{% url 'site_visits' %}" class="text-slate-600 hover:text-emerald-900 transition-colors">Visits</a>
+                    {% endif %}
+                    <a href="{% url 'index' %}#how-it-works" class="text-slate-600 hover:text-emerald-900 transition-colors">About</a>
+                </nav>
+
+                {# Desktop right auth #}
+                <div class="hidden md:flex items-center space-x-4 text-sm shrink-0">
+                    {% if user.is_authenticated %}
+                    <a href="{% if user.role == 'investor' %}{% url 'investor_dashboard' %}{% elif user.role == 'landowner' %}{% url 'landowner_dashboard' %}{% else %}{% url 'browse' %}{% endif %}"
+                       class="text-slate-600 hover:text-emerald-900 transition-colors">
+                        Dashboard
+                    </a>
+                    <form method="post" action="{% url 'logout' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="px-4 py-2 border border-slate-200 text-slate-600 rounded-md hover:border-emerald-900 hover:text-emerald-900 transition-colors">
+                            Logout
+                        </button>
+                    </form>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="text-slate-600 hover:text-emerald-900 transition-colors">Login</a>
+                    <a href="{% url 'register' %}"
+                       class="px-4 py-2 bg-emerald-900 text-white rounded-md hover:bg-emerald-800 transition-colors">
+                        Get Started
+                    </a>
+                    {% endif %}
+                </div>
+
+                {# Mobile burger #}
+                <button type="button"
+                        class="md:hidden p-2 border border-slate-200 rounded-md text-slate-600 hover:text-emerald-900 hover:border-emerald-900 transition-colors"
+                        @click="mobileOpen = !mobileOpen"
+                        :aria-expanded="mobileOpen"
+                        aria-label="Toggle navigation">
+                    <svg x-show="!mobileOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                    <svg x-show="mobileOpen" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        {# Mobile dropdown #}
+        <div x-show="mobileOpen"
+             x-cloak
+             x-transition:enter="transition ease-out duration-150"
+             x-transition:enter-start="opacity-0 -translate-y-1"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-100"
+             x-transition:leave-start="opacity-100 translate-y-0"
+             x-transition:leave-end="opacity-0 -translate-y-1"
+             @click.outside="mobileOpen = false"
+             class="md:hidden border-t border-slate-200 bg-white">
+            <nav class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col space-y-0.5 text-sm">
+                <a href="{% url 'browse' %}" class="px-3 py-2.5 text-slate-700 hover:text-emerald-900 rounded-md hover:bg-slate-50">Browse</a>
+                <a href="{% url 'wizard' %}" class="px-3 py-2.5 text-slate-700 hover:text-emerald-900 rounded-md hover:bg-slate-50">Discover</a>
+                <a href="{% url 'chat' %}" class="px-3 py-2.5 text-slate-700 hover:text-emerald-900 rounded-md hover:bg-slate-50">Assistant</a>
+                {% if user.is_authenticated %}
+                <a href="{% url 'messages_inbox' %}" class="px-3 py-2.5 text-slate-700 hover:text-emerald-900 rounded-md hover:bg-slate-50">Messages{% if unread_messages %} ({{ unread_messages }}){% endif %}</a>
+                <a href="{% url 'site_visits' %}" class="px-3 py-2.5 text-slate-700 hover:text-emerald-900 rounded-md hover:bg-slate-50">Visits</a>
+                {% endif %}
+                <a href="{% url 'index' %}#how-it-works" class="px-3 py-2.5 text-slate-700 hover:text-emerald-900 rounded-md hover:bg-slate-50">About</a>
+                <div class="border-t border-slate-200 my-2 pt-2 flex flex-col space-y-1">
+                    {% if user.is_authenticated %}
+                    <a href="{% if user.role == 'investor' %}{% url 'investor_dashboard' %}{% elif user.role == 'landowner' %}{% url 'landowner_dashboard' %}{% else %}{% url 'browse' %}{% endif %}"
+                       class="px-3 py-2.5 text-slate-700 hover:text-emerald-900 rounded-md hover:bg-slate-50">Dashboard</a>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="w-full text-left px-3 py-2.5 border border-slate-200 text-slate-600 rounded-md hover:border-emerald-900 hover:text-emerald-900">
+                            Logout
+                        </button>
+                    </form>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="px-3 py-2.5 text-slate-700 hover:text-emerald-900 rounded-md hover:bg-slate-50">Login</a>
+                    <a href="{% url 'register' %}"
+                       class="px-3 py-2.5 bg-emerald-900 text-white text-center rounded-md hover:bg-emerald-800">
+                        Get Started
+                    </a>
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    {# Flash messages #}
+    {% if messages %}
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 w-full">
+        {% for message in messages %}
+        <div class="border border-slate-200 rounded-md px-4 py-3 text-sm mb-2
+            {% if message.tags == 'success' %}text-emerald-900 bg-emerald-50
+            {% elif message.tags == 'error' %}text-red-800 bg-red-50
+            {% else %}text-slate-700 bg-slate-50{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {# Main content #}
+    <main class="{% block main_class %}flex-1{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block footer %}
+    {# ── Footer ── #}
+    <footer class="border-t border-slate-200 bg-slate-50 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-12">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10">
+
+                {# Brand column #}
+                <div class="md:col-span-5">
+                    <p class="text-sm font-semibold text-emerald-900 mb-2">FarmLink</p>
+                    <p class="text-sm text-slate-600 leading-relaxed max-w-sm">
+                        A platform that connects people with verified agricultural spaces,
+                        landowners, and farming opportunities — then steps back while you
+                        run the operation your way.
+                    </p>
+                </div>
+
+                {# Legal + social column #}
+                <div class="md:col-span-4">
+                    <p class="text-xs uppercase tracking-wide text-slate-500 mb-3">Legal &amp; Connect</p>
+                    <ul class="space-y-2 text-sm mb-5">
+                        <li><a href="#" class="text-slate-500 hover:text-emerald-900 transition-colors">Terms of Service</a></li>
+                        <li><a href="#" class="text-slate-500 hover:text-emerald-900 transition-colors">Escrow Governance</a></li>
+                        <li><a href="#" class="text-slate-500 hover:text-emerald-900 transition-colors">Fraud Prevention Policy</a></li>
+                    </ul>
+                    <div class="flex items-center gap-4 pt-4 border-t border-slate-200">
+                        <a href="#" aria-label="Twitter" class="text-slate-500 hover:text-emerald-900 transition-colors">
+                            <i data-lucide="twitter" class="w-4 h-4"></i>
+                        </a>
+                        <a href="#" aria-label="LinkedIn" class="text-slate-500 hover:text-emerald-900 transition-colors">
+                            <i data-lucide="linkedin" class="w-4 h-4"></i>
+                        </a>
+                        <a href="#" aria-label="Instagram" class="text-slate-500 hover:text-emerald-900 transition-colors">
+                            <i data-lucide="instagram" class="w-4 h-4"></i>
+                        </a>
+                        <a href="#" aria-label="YouTube" class="text-slate-500 hover:text-emerald-900 transition-colors">
+                            <i data-lucide="youtube" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+
+                {# Regional column #}
+                <div class="md:col-span-3">
+                    <p class="text-xs uppercase tracking-wide text-slate-500 mb-3">Regional Focus</p>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Built for anyone seeking farming opportunities in Nairobi, Kisumu, Nakuru, and beyond.
+                    </p>
+                </div>
+
+            </div>
+            <div class="border-t border-slate-200 mt-8 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <p class="text-xs text-slate-400">&copy; 2026 FarmLink. All rights reserved.</p>
+                <a href="{% url 'create_asset' %}" class="text-xs text-slate-500 hover:text-emerald-900 transition-colors md:hidden">
+                    List Your Farm/Space
+                </a>
+            </div>
+        </div>
+    </footer>
+    {% endblock %}
+
+    <style>[x-cloak] { display: none !important; }</style>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,955 @@
+{% extends "base.html" %}
+
+
+
+{% block title %}Assistant{% endblock %}
+
+
+
+{% block extra_head %}
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+
+{% endblock %}
+
+
+
+{% block body_class %}h-dvh overflow-hidden{% endblock %}
+
+{% block main_class %}flex-1 flex flex-col min-h-0 overflow-hidden{% endblock %}
+
+{% block footer %}{% endblock %}
+
+
+
+{% block content %}
+
+{{ initial_messages|json_script:"chat-initial-data" }}
+
+<div class="flex flex-col flex-1 min-h-0 bg-slate-50"
+
+     x-data="agriChat()"
+
+     x-init="initFromScript(); connect()">
+
+
+
+    {# Chat header #}
+
+    <div class="shrink-0 border-b border-slate-200 bg-white px-4 sm:px-6 py-3 flex items-center justify-between">
+
+        <div class="flex items-center gap-3">
+
+            <div class="w-9 h-9 bg-emerald-900 rounded-md flex items-center justify-center shrink-0">
+
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+
+                </svg>
+
+            </div>
+
+            <div>
+
+                <p class="text-sm font-semibold text-emerald-900">FarmLink Assistant</p>
+
+                <p class="text-xs text-slate-500">
+
+                    <span x-show="connected" class="text-emerald-900">Online</span>
+
+                    <span x-show="!connected && !error" class="text-slate-400">Connecting…</span>
+
+                    <span x-show="error" class="text-red-600" x-text="error"></span>
+
+                </p>
+
+            </div>
+
+        </div>
+
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400">
+
+            <span class="w-1.5 h-1.5 rounded-full" :class="connected ? 'bg-emerald-900' : 'bg-slate-300'"></span>
+
+            <span x-text="connected ? 'Live' : 'Offline'"></span>
+
+        </span>
+
+    </div>
+
+
+
+    {# Messages #}
+
+    <div class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5" x-ref="stream">
+
+
+
+        {# Empty state + quick actions #}
+
+        <div x-show="messages.length === 0 && !streaming"
+
+             class="flex flex-col items-center justify-center min-h-full py-10 text-center">
+
+            <div class="w-14 h-14 bg-emerald-900 rounded-md flex items-center justify-center mb-5">
+
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"/>
+
+                </svg>
+
+            </div>
+
+            <p class="text-sm font-medium text-slate-800 mb-1">How can I help you today?</p>
+
+            <p class="text-xs text-slate-500 mb-8 max-w-xs">Pick a quick action or type your own question below.</p>
+
+
+
+            <div class="w-full max-w-md space-y-2">
+
+                <button type="button"
+
+                        @click="sendQuick('Show me verified crop land available near Nairobi')"
+
+                        :disabled="!connected || streaming"
+
+                        class="w-full flex items-center gap-3 text-left px-4 py-3 bg-white border border-slate-200 rounded-md hover:border-emerald-900 transition-colors disabled:opacity-50">
+
+                    <span class="w-8 h-8 bg-emerald-50 border border-slate-200 rounded-md flex items-center justify-center shrink-0">
+
+                        <svg class="w-4 h-4 text-emerald-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+
+                        </svg>
+
+                    </span>
+
+                    <span>
+
+                        <span class="block text-sm text-slate-800">Find crop land</span>
+
+                        <span class="block text-xs text-slate-500">Verified listings near Nairobi</span>
+
+                    </span>
+
+                </button>
+
+
+
+                <button type="button"
+
+                        @click="sendQuick('I have a budget of 50,000 KES — what farming spaces match?')"
+
+                        :disabled="!connected || streaming"
+
+                        class="w-full flex items-center gap-3 text-left px-4 py-3 bg-white border border-slate-200 rounded-md hover:border-emerald-900 transition-colors disabled:opacity-50">
+
+                    <span class="w-8 h-8 bg-emerald-50 border border-slate-200 rounded-md flex items-center justify-center shrink-0">
+
+                        <svg class="w-4 h-4 text-emerald-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+
+                        </svg>
+
+                    </span>
+
+                    <span>
+
+                        <span class="block text-sm text-slate-800">Match my budget</span>
+
+                        <span class="block text-xs text-slate-500">Spaces under 50,000 KES</span>
+
+                    </span>
+
+                </button>
+
+
+
+                <button type="button"
+
+                        @click="sendQuick('Estimate startup costs for a 2-acre open shamba')"
+
+                        :disabled="!connected || streaming"
+
+                        class="w-full flex items-center gap-3 text-left px-4 py-3 bg-white border border-slate-200 rounded-md hover:border-emerald-900 transition-colors disabled:opacity-50">
+
+                    <span class="w-8 h-8 bg-emerald-50 border border-slate-200 rounded-md flex items-center justify-center shrink-0">
+
+                        <svg class="w-4 h-4 text-emerald-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25"/>
+
+                        </svg>
+
+                    </span>
+
+                    <span>
+
+                        <span class="block text-sm text-slate-800">Estimate costs</span>
+
+                        <span class="block text-xs text-slate-500">2-acre open shamba breakdown</span>
+
+                    </span>
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+
+        <div x-show="messages.length > 0 || streaming" class="space-y-5 max-w-3xl mx-auto w-full">
+
+            <template x-for="(msg, idx) in messages" :key="idx">
+
+                <div :class="msg.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
+
+                    <div :class="msg.role === 'user' ? 'max-w-[85%] sm:max-w-[75%]' : 'max-w-[92%] sm:max-w-[85%]'">
+
+                        <div class="text-xs mb-1.5 px-1"
+
+                             :class="msg.role === 'user' ? 'text-right text-slate-400' : 'text-emerald-900 font-medium'"
+
+                             x-text="msg.role === 'user' ? 'You' : 'FarmLink'"></div>
+
+
+
+                        {# User bubble #}
+
+                        <div x-show="msg.role === 'user'"
+
+                             class="text-sm leading-relaxed whitespace-pre-wrap rounded-md px-4 py-3 bg-emerald-900 text-white"
+
+                             x-text="msg.content"></div>
+
+
+
+                        {# Assistant bubble — rendered markdown #}
+
+                        <div x-show="msg.role === 'assistant'"
+
+                             class="chat-prose text-sm leading-relaxed rounded-md px-4 py-3 bg-white text-slate-700 border border-slate-200"
+
+                             x-html="renderMarkdown(msg.content)"></div>
+
+
+
+                        {# Action cards #}
+
+                        <template x-if="msg.role === 'assistant' && msg.actions && msg.actions.length">
+
+                            <div class="mt-3 space-y-2">
+
+                                <template x-for="(action, ai) in msg.actions" :key="ai">
+
+                                    <div class="border border-slate-200 rounded-md overflow-hidden bg-white">
+
+                                        <div class="bg-emerald-900 px-3 py-2 flex items-center gap-2">
+
+                                            <svg x-show="action.action_type === 'asset_match'" class="w-3.5 h-3.5 text-emerald-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+
+                                            </svg>
+
+                                            <svg x-show="action.action_type === 'budget_summary'" class="w-3.5 h-3.5 text-emerald-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+
+                                            </svg>
+
+                                            <svg x-show="action.action_type !== 'asset_match' && action.action_type !== 'budget_summary'" class="w-3.5 h-3.5 text-emerald-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+
+                                            </svg>
+
+                                            <span class="text-xs uppercase tracking-wide text-emerald-100"
+
+                                                  x-text="actionHeading(action)"></span>
+
+                                        </div>
+
+                                        <div class="px-4 py-3 flex items-center justify-between gap-4">
+
+                                            <p class="text-sm text-slate-700 leading-snug min-w-0"
+
+                                               x-text="actionDetail(action)"></p>
+
+                                            <a x-show="actionUrl(action)"
+
+                                               :href="actionUrl(action)"
+
+                                               class="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-white bg-emerald-900 border border-emerald-900 rounded-md px-3 py-2 hover:bg-emerald-800 transition-colors">
+
+                                                <span x-text="actionCta(action)"></span>
+
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+
+                                                </svg>
+
+                                            </a>
+
+                                        </div>
+
+                                    </div>
+
+                                </template>
+
+                            </div>
+
+                        </template>
+
+                    </div>
+
+                </div>
+
+            </template>
+
+
+
+            {# Typing indicator — only before first chunk arrives #}
+
+            <div x-show="streaming && !hasStreamingContent()" class="flex justify-start max-w-3xl mx-auto w-full">
+
+                <div class="bg-white border border-slate-200 rounded-md px-4 py-3">
+
+                    <span class="inline-flex gap-1 text-emerald-900 text-sm">
+
+                        <span class="animate-pulse">●</span>
+
+                        <span class="animate-pulse animation-delay-150">●</span>
+
+                        <span class="animate-pulse animation-delay-300">●</span>
+
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    {# Input #}
+
+    <form @submit.prevent="sendMessage()"
+
+          class="shrink-0 border-t border-slate-200 bg-white px-4 sm:px-6 py-3 sm:py-4">
+
+        <div class="flex gap-3 items-center max-w-3xl mx-auto w-full">
+
+            <input type="text"
+
+                   x-model="input"
+
+                   :disabled="!connected || streaming"
+
+                   placeholder="Message FarmLink…"
+
+                   class="flex-1 border border-slate-200 rounded-md px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-900 disabled:bg-slate-50 disabled:text-slate-400">
+
+            <button type="submit"
+
+                    :disabled="!connected || streaming || !input.trim()"
+
+                    class="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-900 text-white text-sm rounded-md hover:bg-emerald-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+
+                </svg>
+
+                Send
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+
+<style>
+
+    .animation-delay-150 { animation-delay: 150ms; }
+
+    .animation-delay-300 { animation-delay: 300ms; }
+
+
+
+    .chat-prose > :first-child { margin-top: 0; }
+
+    .chat-prose > :last-child { margin-bottom: 0; }
+
+    .chat-prose p { margin: 0.5em 0; }
+
+    .chat-prose h1, .chat-prose h2, .chat-prose h3 {
+
+        color: #064e3b;
+
+        font-weight: 600;
+
+        margin: 1em 0 0.4em;
+
+        line-height: 1.3;
+
+    }
+
+    .chat-prose h1 { font-size: 1.05rem; }
+
+    .chat-prose h2 { font-size: 0.95rem; }
+
+    .chat-prose h3 { font-size: 0.875rem; }
+
+    .chat-prose strong { color: #0f172a; font-weight: 600; }
+
+    .chat-prose em { font-style: italic; }
+
+    .chat-prose ul, .chat-prose ol {
+
+        margin: 0.5em 0;
+
+        padding-left: 1.25rem;
+
+    }
+
+    .chat-prose ul { list-style-type: disc; }
+
+    .chat-prose ol { list-style-type: decimal; }
+
+    .chat-prose li { margin: 0.25em 0; }
+
+    .chat-prose li::marker { color: #064e3b; }
+
+    .chat-prose code {
+
+        font-size: 0.8em;
+
+        background: #f1f5f9;
+
+        border: 1px solid #e2e8f0;
+
+        border-radius: 0.25rem;
+
+        padding: 0.1em 0.35em;
+
+        font-family: ui-monospace, monospace;
+
+    }
+
+    .chat-prose pre {
+
+        margin: 0.75em 0;
+
+        padding: 0.75rem 1rem;
+
+        background: #f8fafc;
+
+        border: 1px solid #e2e8f0;
+
+        border-radius: 0.375rem;
+
+        overflow-x: auto;
+
+    }
+
+    .chat-prose pre code {
+
+        background: none;
+
+        border: none;
+
+        padding: 0;
+
+        font-size: 0.8em;
+
+    }
+
+    .chat-prose blockquote {
+
+        margin: 0.75em 0;
+
+        padding-left: 0.75rem;
+
+        border-left: 2px solid #064e3b;
+
+        color: #64748b;
+
+    }
+
+    .chat-prose a {
+
+        color: #064e3b;
+
+        text-decoration: underline;
+
+        text-underline-offset: 2px;
+
+    }
+
+    .chat-prose a:hover { color: #047857; }
+
+    .chat-prose hr {
+
+        margin: 0.75em 0;
+
+        border: none;
+
+        border-top: 1px solid #e2e8f0;
+
+    }
+
+    .chat-prose table {
+
+        width: 100%;
+
+        margin: 0.75em 0;
+
+        border-collapse: collapse;
+
+        font-size: 0.8125rem;
+
+    }
+
+    .chat-prose th, .chat-prose td {
+
+        border: 1px solid #e2e8f0;
+
+        padding: 0.4rem 0.6rem;
+
+        text-align: left;
+
+    }
+
+    .chat-prose th {
+
+        background: #f8fafc;
+
+        color: #064e3b;
+
+        font-weight: 600;
+
+    }
+
+</style>
+
+
+
+<script>
+
+const ACTION_TOKEN_RE = /\[\[ACTION:[^\]]+\]\]/g;
+
+
+
+function agriChat() {
+
+    return {
+
+        socket: null,
+
+        connected: false,
+
+        streaming: false,
+
+        error: '',
+
+        input: '',
+
+        messages: [],
+
+        currentAssistantIdx: null,
+
+
+
+        initFromScript() {
+
+            if (typeof marked !== 'undefined') {
+
+                marked.setOptions({ breaks: true, gfm: true });
+
+            }
+
+
+
+            const el = document.getElementById('chat-initial-data');
+
+            if (el) {
+
+                try {
+
+                    this.messages = JSON.parse(el.textContent);
+
+                } catch (e) {
+
+                    this.messages = [];
+
+                }
+
+            }
+
+        },
+
+
+
+        stripActionTokens(text) {
+
+            if (!text) return '';
+
+            return text.replace(ACTION_TOKEN_RE, '').replace(/\n{3,}/g, '\n\n').trim();
+
+        },
+
+
+
+        renderMarkdown(text) {
+
+            const cleaned = this.stripActionTokens(text);
+
+            if (!cleaned) return '';
+
+
+
+            if (typeof marked === 'undefined') {
+
+                return cleaned.replace(/&/g, '&amp;')
+
+                    .replace(/</g, '&lt;')
+
+                    .replace(/>/g, '&gt;')
+
+                    .replace(/\n/g, '<br>');
+
+            }
+
+
+
+            const raw = marked.parse(cleaned);
+
+            if (typeof DOMPurify !== 'undefined') {
+
+                return DOMPurify.sanitize(raw, { USE_PROFILES: { html: true } });
+
+            }
+
+            return raw;
+
+        },
+
+
+
+        actionHeading(action) {
+
+            const map = {
+
+                asset_match: 'Verified listing match',
+
+                budget_summary: 'Budget breakdown',
+
+            };
+
+            return map[action.action_type] || 'Suggested action';
+
+        },
+
+
+
+        actionDetail(action) {
+
+            const label = action.label || '';
+
+            return label
+
+                .replace(/^View Match:\s*/i, '')
+
+                .replace(/^View Budget Breakdown:\s*/i, '')
+
+                || label;
+
+        },
+
+
+
+        actionUrl(action) {
+
+            if (action.action_type === 'asset_match' && action.asset_id) {
+
+                return '/assets/' + action.asset_id + '/';
+
+            }
+
+            return null;
+
+        },
+
+
+
+        actionCta(action) {
+
+            if (action.action_type === 'asset_match') return 'View listing';
+
+            if (action.action_type === 'budget_summary') return 'Details';
+
+            return 'Open';
+
+        },
+
+
+
+        hasStreamingContent() {
+
+            if (this.currentAssistantIdx === null) return false;
+
+            const msg = this.messages[this.currentAssistantIdx];
+
+            return msg && msg.content && msg.content.trim().length > 0;
+
+        },
+
+
+
+        connect() {
+
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+
+            this.socket = new WebSocket(`${protocol}//${window.location.host}/ws/chat/`);
+
+
+
+            this.socket.onopen = () => {
+
+                this.connected = true;
+
+                this.error = '';
+
+            };
+
+
+
+            this.socket.onclose = (e) => {
+
+                this.connected = false;
+
+                if (e.code === 4001) {
+
+                    this.error = 'Sign in required.';
+
+                    setTimeout(() => window.location.href = '/accounts/login/?next=/chat/', 1500);
+
+                } else if (e.code === 4003) {
+
+                    this.error = 'KYC required.';
+
+                    setTimeout(() => window.location.href = '/accounts/verify-kyc/', 1500);
+
+                } else if (!this.error) {
+
+                    this.error = 'Disconnected.';
+
+                }
+
+            };
+
+
+
+            this.socket.onmessage = (e) => {
+
+                this.handleEvent(JSON.parse(e.data));
+
+            };
+
+
+
+            this.socket.onerror = () => {
+
+                this.error = 'Connection error.';
+
+            };
+
+        },
+
+
+
+        sendQuick(text) {
+
+            if (!this.connected || this.streaming) return;
+
+            this.input = text;
+
+            this.sendMessage();
+
+        },
+
+
+
+        handleEvent(data) {
+
+            if (data.type === 'history') {
+
+                if (data.messages && data.messages.length) {
+
+                    this.messages = data.messages;
+
+                    this.scrollDown();
+
+                }
+
+                return;
+
+            }
+
+
+
+            if (data.type === 'chunk') {
+
+                if (this.currentAssistantIdx === null) {
+
+                    this.messages.push({ role: 'assistant', content: '', actions: [] });
+
+                    this.currentAssistantIdx = this.messages.length - 1;
+
+                }
+
+                this.messages[this.currentAssistantIdx].content += data.content;
+
+                this.scrollDown();
+
+                return;
+
+            }
+
+
+
+            if (data.type === 'replace') {
+
+                if (this.currentAssistantIdx !== null) {
+
+                    this.messages[this.currentAssistantIdx].content = data.content;
+
+                }
+
+                this.scrollDown();
+
+                return;
+
+            }
+
+
+
+            if (data.type === 'action') {
+
+                if (this.currentAssistantIdx === null) {
+
+                    this.messages.push({ role: 'assistant', content: '', actions: [] });
+
+                    this.currentAssistantIdx = this.messages.length - 1;
+
+                }
+
+                if (!this.messages[this.currentAssistantIdx].actions) {
+
+                    this.messages[this.currentAssistantIdx].actions = [];
+
+                }
+
+                this.messages[this.currentAssistantIdx].actions.push(data);
+
+                this.scrollDown();
+
+                return;
+
+            }
+
+
+
+            if (data.type === 'done') {
+
+                this.streaming = false;
+
+                this.currentAssistantIdx = null;
+
+                this.scrollDown();
+
+                return;
+
+            }
+
+
+
+            if (data.type === 'error') {
+
+                this.error = data.message;
+
+                this.streaming = false;
+
+                this.currentAssistantIdx = null;
+
+            }
+
+        },
+
+
+
+        sendMessage() {
+
+            const text = this.input.trim();
+
+            if (!text || !this.connected || this.streaming) return;
+
+
+
+            this.messages.push({ role: 'user', content: text, actions: [] });
+
+            this.input = '';
+
+            this.streaming = true;
+
+            this.currentAssistantIdx = null;
+
+            this.socket.send(JSON.stringify({ message: text }));
+
+            this.scrollDown();
+
+        },
+
+
+
+        scrollDown() {
+
+            this.$nextTick(() => {
+
+                const el = this.$refs.stream;
+
+                if (el) el.scrollTop = el.scrollHeight;
+
+            });
+
+        },
+
+    };
+
+}
+
+</script>
+
+{% endblock %}
+
+

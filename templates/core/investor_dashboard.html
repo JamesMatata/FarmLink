@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>.font-display{font-family:'Playfair Display',Georgia,serif}</style>
+{% endblock %}
+{% block title %}Investor Dashboard{% endblock %}
+{% block content %}
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="mb-10">
+        <p class="text-xs uppercase tracking-widest text-emerald-900 mb-2">Investor dashboard</p>
+        <h1 class="font-display text-3xl font-semibold text-slate-900 mb-1">Welcome, {{ user.profile.legal_full_name|default:user.username }}</h1>
+        <p class="text-sm text-slate-500">Explore verified spaces, visits, and milestone funding.</p>
+    </div>
+    <div class="grid sm:grid-cols-3 gap-4 mb-10">
+        <div class="border border-slate-200 rounded-md p-5 bg-white">
+            <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">KYC</p>
+            <p class="text-sm font-medium {% if kyc_verified %}text-emerald-900{% else %}text-slate-700{% endif %}">{% if kyc_verified %}Verified{% else %}Pending{% endif %}</p>
+        </div>
+        <div class="border border-slate-200 rounded-md p-5 bg-white">
+            <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">Live listings</p>
+            <p class="text-2xl font-semibold text-slate-900">{{ verified_asset_count }}</p>
+        </div>
+        <div class="border border-slate-200 rounded-md p-5 bg-white">
+            <p class="text-xs uppercase tracking-wide text-slate-500 mb-1">Site visits</p>
+            <p class="text-2xl font-semibold text-slate-900">{{ bookings|length }}</p>
+        </div>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+        <a href="{% url 'browse' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors">
+            <p class="text-sm font-medium text-emerald-900 mb-1">Browse catalog</p>
+            <p class="text-xs text-slate-500">Filter verified listings</p>
+        </a>
+        {% if kyc_verified %}
+        <a href="{% url 'chat' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors">
+            <p class="text-sm font-medium text-emerald-900 mb-1">AI assistant</p>
+            <p class="text-xs text-slate-500">Budgets and matches</p>
+        </a>
+        <a href="{% url 'site_visits' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors">
+            <p class="text-sm font-medium text-emerald-900 mb-1">Site visits</p>
+            <p class="text-xs text-slate-500">Track scheduled visits</p>
+        </a>
+        <a href="{% url 'messages_inbox' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors">
+            <p class="text-sm font-medium text-emerald-900 mb-1">Messages</p>
+            <p class="text-xs text-slate-500">Talk to landowners</p>
+        </a>
+        {% else %}
+        <a href="{% url 'verify_kyc' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors sm:col-span-3">
+            <p class="text-sm font-medium text-emerald-900 mb-1">Complete KYC</p>
+            <p class="text-xs text-slate-500">Unlock chat, visits, and escrow funding</p>
+        </a>
+        {% endif %}
+        <a href="{% url 'wizard' %}" class="border border-slate-200 rounded-md p-5 bg-white hover:border-emerald-900 transition-colors">
+            <p class="text-sm font-medium text-emerald-900 mb-1">Discovery engine</p>
+            <p class="text-xs text-slate-500">AI intent matching</p>
+        </a>
+    </div>
+    {% if bookings %}
+    <div>
+        <h2 class="text-xs uppercase tracking-wide text-slate-500 mb-3">Recent visits</h2>
+        <div class="border border-slate-200 rounded-md bg-white divide-y divide-slate-200">
+            {% for booking in bookings %}
+            <a href="{% url 'asset_detail' booking.asset.pk %}" class="flex justify-between items-center px-5 py-4 text-sm hover:bg-slate-50">
+                <span class="text-slate-900">{{ booking.asset.title }}</span>
+                <span class="text-xs text-slate-500 capitalize">{{ booking.status }}{% if booking.scheduled_date %} · {{ booking.scheduled_date|date:"M j" }}{% endif %}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

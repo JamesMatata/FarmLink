@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}List Asset{% endblock %}
+
+{% block content %}
+<section class="max-w-2xl mx-auto px-6 py-16">
+    <div class="mb-10">
+        <p class="text-sm uppercase tracking-widest text-emerald-900 mb-3">Asset Listing Engine</p>
+        <h1 class="text-3xl font-semibold text-slate-900 mb-3">Create agricultural asset listing</h1>
+        <p class="text-slate-600 text-sm leading-relaxed">
+            New listings are saved as drafts with verification tier 1. They will not appear in
+            public discovery until satellite and Peer Scout checks pass.
+        </p>
+    </div>
+
+    <form method="post" id="asset-form" enctype="multipart/form-data" class="space-y-6 border border-slate-200 rounded-md p-6">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="border border-red-200 rounded-md px-4 py-3 text-sm text-red-800 bg-red-50">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <div>
+            <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Title</label>
+            {{ form.title }}
+            {% if form.title.errors %}<p class="text-xs text-red-700 mt-1">{{ form.title.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.asset_type.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Asset Type</label>
+            {{ form.asset_type }}
+            {% if form.asset_type.errors %}<p class="text-xs text-red-700 mt-1">{{ form.asset_type.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.size.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">
+                Size <span id="size-unit-label" class="text-slate-400 font-normal">(Acres)</span>
+            </label>
+            {{ form.size }}
+            {% if form.size.errors %}<p class="text-xs text-red-700 mt-1">{{ form.size.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.location_general.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Location</label>
+            {{ form.location_general }}
+            {% if form.location_general.errors %}<p class="text-xs text-red-700 mt-1">{{ form.location_general.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.location_gps_coordinates.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">GPS Coordinates (optional)</label>
+            {{ form.location_gps_coordinates }}
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+                <label for="{{ form.lease_price.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Lease Price</label>
+                {{ form.lease_price }}
+                {% if form.lease_price.errors %}<p class="text-xs text-red-700 mt-1">{{ form.lease_price.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="{{ form.billing_cycle.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Billing Cycle</label>
+                {{ form.billing_cycle }}
+                {% if form.billing_cycle.errors %}<p class="text-xs text-red-700 mt-1">{{ form.billing_cycle.errors.0 }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div>
+            <label for="{{ form.viable_crops.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Viable Crops / Produce</label>
+            {{ form.viable_crops }}
+            {% if form.viable_crops.errors %}<p class="text-xs text-red-700 mt-1">{{ form.viable_crops.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div id="structural-fields" class="space-y-4 hidden">
+            <div class="border-t border-slate-200 pt-4">
+                <p class="text-xs uppercase tracking-wide text-emerald-900 mb-4">Structural Requirements</p>
+                <div class="space-y-4">
+                    <div>
+                        <label for="{{ form.water_source_type.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Water Source</label>
+                        {{ form.water_source_type }}
+                        {% if form.water_source_type.errors %}<p class="text-xs text-red-700 mt-1">{{ form.water_source_type.errors.0 }}</p>{% endif %}
+                    </div>
+                    <div class="flex items-center gap-3">
+                        {{ form.electricity_access }}
+                        <label for="{{ form.electricity_access.id_for_label }}" class="text-sm text-slate-700">Electricity access available</label>
+                    </div>
+                    {% if form.electricity_access.errors %}<p class="text-xs text-red-700">{{ form.electricity_access.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
+            {{ form.description }}
+        </div>
+
+        <div class="border-t border-slate-200 pt-4">
+            <p class="text-xs uppercase tracking-wide text-emerald-900 mb-3">Cover photo</p>
+            <div>
+                <label for="{{ photo_form.image.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Listing photo</label>
+                {{ photo_form.image }}
+            </div>
+            <div class="mt-3">
+                <label for="{{ photo_form.caption.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">Caption (optional)</label>
+                {{ photo_form.caption }}
+            </div>
+        </div>
+
+        <button type="submit"
+                class="w-full px-5 py-3 bg-emerald-900 text-white text-sm rounded-md hover:bg-emerald-800 transition-colors">
+            Save Draft Listing
+        </button>
+    </form>
+</section>
+
+<script>
+(function () {
+    const unitMap = {{ unit_map_json|safe }};
+    const structuralTypes = {{ structural_types_json|safe }};
+    const assetTypeSelect = document.getElementById("id_asset_type");
+    const unitLabel = document.getElementById("size-unit-label");
+    const structuralBlock = document.getElementById("structural-fields");
+
+    function updateForm() {
+        const type = assetTypeSelect.value;
+        const unit = unitMap[type];
+        if (unit) unitLabel.textContent = "(" + unit.label + ")";
+        if (structuralTypes.includes(type)) {
+            structuralBlock.classList.remove("hidden");
+        } else {
+            structuralBlock.classList.add("hidden");
+        }
+    }
+
+    assetTypeSelect.addEventListener("change", updateForm);
+    updateForm();
+})();
+</script>
+{% endblock %}

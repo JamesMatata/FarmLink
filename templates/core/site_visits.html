@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>.font-display{font-family:'Playfair Display',Georgia,serif}</style>
+{% endblock %}
+{% block title %}Site Visits{% endblock %}
+{% block content %}
+<section class="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="mb-8">
+        <p class="text-xs uppercase tracking-widest text-emerald-900 mb-2">Site visits</p>
+        <h1 class="font-display text-3xl font-semibold text-slate-900">{% if is_landowner %}Visit requests{% else %}My visits{% endif %}</h1>
+    </div>
+    {% if visits %}
+    <div class="border border-slate-200 rounded-md bg-white divide-y divide-slate-200">
+        {% for visit in visits %}
+        <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <p class="text-sm font-medium text-slate-900">{{ visit.asset.title }}</p>
+                <p class="text-xs text-slate-500 mt-1">
+                    {% if is_landowner %}Investor: {{ visit.investor.username }}{% else %}{{ visit.asset.location_general }}{% endif %}
+                    · <span class="capitalize">{{ visit.status }}</span>
+                    {% if visit.scheduled_date %} · {{ visit.scheduled_date|date:"M j, Y" }}{% elif visit.preferred_date %} · Preferred {{ visit.preferred_date|date:"M j" }}{% endif %}
+                </p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+                {% if is_landowner and visit.status == 'pending' %}
+                <a href="{% url 'schedule_visit' visit.pk %}" class="text-xs px-4 py-2 bg-emerald-900 text-white rounded-md hover:bg-emerald-800">Schedule</a>
+                {% endif %}
+                <a href="{% url 'asset_detail' visit.asset.pk %}" class="text-xs px-4 py-2 border border-slate-200 text-slate-700 rounded-md hover:border-emerald-900">View listing</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="border border-slate-200 rounded-md bg-white p-12 text-center">
+        <p class="text-sm text-slate-600">No site visits yet.</p>
+        <a href="{% url 'browse' %}" class="inline-block mt-4 text-sm text-emerald-900 hover:underline">Browse catalog</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

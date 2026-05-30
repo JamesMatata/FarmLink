@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Discover{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+<style>
+    .font-display { font-family: 'Playfair Display', Georgia, serif; }
+    .wizard-prose > :first-child { margin-top: 0; }
+    .wizard-prose > :last-child { margin-bottom: 0; }
+    .wizard-prose h2 { color: #064e3b; font-size: 0.95rem; font-weight: 600; margin: 1em 0 0.4em; }
+    .wizard-prose ul, .wizard-prose ol { padding-left: 1.25rem; margin: 0.5em 0; }
+    .wizard-prose ul { list-style: disc; }
+    .wizard-prose strong { font-weight: 600; color: #0f172a; }
+    .wizard-prose p { margin: 0.5em 0; font-size: 0.875rem; line-height: 1.65; }
+    .wizard-prose table { width: 100%; font-size: 0.8125rem; border-collapse: collapse; margin: 0.75em 0; }
+    .wizard-prose th, .wizard-prose td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; }
+    .wizard-prose th { background: #f8fafc; color: #064e3b; }
+    @keyframes discover-spin { to { transform: rotate(360deg); } }
+    .discover-spin { animation: discover-spin 0.8s linear infinite; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14"
+         x-data="discoverPage()"
+         x-init="init()">
+
+    {# Header #}
+    <div class="mb-8 sm:mb-10">
+        <p class="text-xs uppercase tracking-widest text-emerald-900 mb-2">AI Discovery Engine</p>
+        <h1 class="font-display text-3xl sm:text-4xl font-semibold text-slate-900 mb-3">Find your farming space</h1>
+        <p class="text-sm text-slate-600 max-w-2xl leading-relaxed">
+            Describe what you want in plain language — budget, location, size, and type.
+            FarmLink structures your intent, matches verified listings, and generates a KES venture report.
+        </p>
+    </div>
+
+    <div class="grid lg:grid-cols-5 gap-8 lg:gap-10">
+        {# ── Left: search panel ── #}
+        <div class="lg:col-span-2">
+            <div class="border border-slate-200 rounded-md bg-white p-5 sm:p-6 sticky top-20">
+                <form method="post"
+                      id="discover-form"
+                      @submit="submitting = true"
+                      class="space-y-4">
+                    {% csrf_token %}
+                    <div>
+                        <label for="intent" class="block text-xs uppercase tracking-wide text-slate-500 mb-2">
+                            Your intent
+                        </label>
+                        <textarea id="intent"
+                                  name="intent"
+                                  rows="5"
+                                  x-ref="intentInput"
+                                  placeholder="e.g. I have 80,000 KES for a 2-acre open shamba near Kiambu. Verified listings only."
+                                  class="w-full border border-slate-200 rounded-md px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-900 resize-none"
+                        >{% if params %}{{ params.raw_intent }}{% endif %}</textarea>
+                    </div>
+
+                    <button type="submit"
+                            :disabled="submitting"
+                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-900 text-white text-sm font-medium rounded-md hover:bg-emerald-800 transition-colors disabled:opacity-60">
+                        <svg x-show="submitting" class="w-4 h-4 discover-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                        </svg>
+                        <span x-text="submitting ? 'Analysing…' : 'Discover matches'"></span>
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-200">
+                    <p class="text-xs uppercase tracking-wide text-slate-500 mb-3">Try an example</p>
+                    <div class="space-y-2">
+                        {% for ex in intent_examples %}
+                        <button type="button"
+                                @click="fillIntent('{{ ex.text|escapejs }}')"
+                                class="w-full text-left px-3 py-2.5 border border-slate-200 rounded-md text-xs hover:border-emerald-900 transition-colors">
+                            <span class="block font-medium text-slate-800 mb-0.5">{{ ex.label }}</span>
+                            <span class="block text-slate-400 line-clamp-2">{{ ex.text }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# ── Right: results ── #}
+        <div class="lg:col-span-3" id="discover-results">
+            {% if not has_results %}
+            <div class="border border-slate-200 rounded-md bg-white p-10 sm:p-14 text-center">
+                <div class="w-14 h-14 bg-emerald-900 rounded-md flex items-center justify-center mx-auto mb-5">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+                    </svg>
+                </div>
+                <p class="text-sm font-medium text-slate-800 mb-1">Ready when you are</p>
+                <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                    Enter your goals on the left or pick an example. Results, matched listings, and a venture report will appear here.
+                </p>
+            </div>
+            {% else %}
+
+            {# Parsed intent chips #}
+            {% if intent_chips %}
+            <div class="mb-5">
+                <p class="text-xs uppercase tracking-wide text-slate-500 mb-2">We understood</p>
+                <div class="flex flex-wrap gap-2">
+                    {% for chip in intent_chips %}
+                    <span class="inline-flex items-center gap-1.5 text-xs border border-slate-200 rounded-md px-3 py-1.5 bg-white">
+                        <span class="text-slate-400">{{ chip.label }}</span>
+                        <span class="text-slate-800 font-medium">{{ chip.value }}</span>
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {# Tabs #}
+            <div class="flex gap-1 mb-5 border-b border-slate-200">
+                <button type="button"
+                        @click="tab = 'matches'"
+                        :class="tab === 'matches' ? 'border-emerald-900 text-emerald-900' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                        class="px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors">
+                    Matches
+                    <span class="text-xs font-normal ml-1">({{ matched_assets|length }})</span>
+                </button>
+                {% if report %}
+                <button type="button"
+                        @click="tab = 'report'; renderReport()"
+                        :class="tab === 'report' ? 'border-emerald-900 text-emerald-900' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                        class="px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors">
+                    Venture report
+                </button>
+                {% endif %}
+            </div>
+
+            {# Matches tab #}
+            <div x-show="tab === 'matches'" x-cloak>
+                {% if matched_assets %}
+                <div class="grid sm:grid-cols-2 gap-4 mb-8">
+                    {% for asset in matched_assets %}
+                    <a href="{% url 'asset_detail' asset.pk %}"
+                       class="group block border border-slate-200 rounded-md overflow-hidden bg-white hover:border-emerald-900 transition-colors">
+                        {% if asset.primary_photo %}
+                        <div class="h-32 bg-slate-100 overflow-hidden">
+                            <img src="{{ asset.primary_photo.image.url }}" alt="" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300">
+                        </div>
+                        {% else %}
+                        <div class="h-20 bg-emerald-900 flex items-center justify-center">
+                            <span class="text-xs uppercase tracking-wide text-emerald-100">{{ asset.get_asset_type_display }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="p-4">
+                            <div class="flex items-start justify-between gap-2 mb-1">
+                                <h3 class="text-sm font-semibold text-slate-900 group-hover:text-emerald-900 line-clamp-2">{{ asset.title }}</h3>
+                                <span class="shrink-0 text-[10px] uppercase tracking-wide text-emerald-900 border border-emerald-900 rounded-md px-1.5 py-0.5">Match</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mb-3 line-clamp-1">{{ asset.location_general }}</p>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-600">{{ asset.size }} {{ asset.size_unit }}</span>
+                                <span class="font-semibold text-emerald-900">{{ asset.lease_price|floatformat:0 }} KES<span class="font-normal text-slate-400">/{{ asset.billing_cycle }}</span></span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="border border-slate-200 rounded-md bg-white p-8 text-center mb-8">
+                    <p class="text-sm text-slate-700 mb-1">No exact matches for these filters</p>
+                    <p class="text-xs text-slate-500 mb-4">Try widening your budget or removing the location constraint.</p>
+                    <a href="{% url 'browse' %}" class="text-sm text-emerald-900 hover:underline">Browse full catalog</a>
+                </div>
+                {% endif %}
+
+                {% if suggested_assets %}
+                <div>
+                    <p class="text-xs uppercase tracking-wide text-slate-500 mb-3">Similar listings you may like</p>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        {% for asset in suggested_assets %}
+                        <a href="{% url 'asset_detail' asset.pk %}"
+                           class="group block border border-slate-200 rounded-md overflow-hidden bg-white hover:border-emerald-900 transition-colors">
+                            {% if asset.primary_photo %}
+                            <div class="h-24 bg-slate-100 overflow-hidden">
+                                <img src="{{ asset.primary_photo.image.url }}" alt="" class="w-full h-full object-cover">
+                            </div>
+                            {% endif %}
+                            <div class="p-4">
+                                <p class="text-sm font-medium text-slate-900 mb-1">{{ asset.title }}</p>
+                                <p class="text-xs text-slate-500 mb-2">{{ asset.location_general }}</p>
+                                <p class="text-xs font-medium text-emerald-900">{{ asset.lease_price|floatformat:0 }} KES / {{ asset.billing_cycle }}</p>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            {# Report tab #}
+            {% if report %}
+            <div x-show="tab === 'report'" x-cloak>
+                <div class="border border-slate-200 rounded-md bg-white overflow-hidden">
+                    <div class="bg-emerald-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs uppercase tracking-wide text-emerald-100">AI venture report</p>
+                        {% if report_meta.budget %}
+                        <p class="text-xs text-emerald-200">
+                            KES {{ report_meta.budget|floatformat:0 }} · {{ report_meta.scale }} {{ report_meta.scale_unit }}
+                        </p>
+                        {% endif %}
+                    </div>
+                    <div class="p-5 sm:p-6">
+                        <div id="wizard-report" class="wizard-prose text-slate-700"></div>
+                    </div>
+                </div>
+                {{ report|json_script:"wizard-report-data" }}
+            </div>
+            {% endif %}
+
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<script>
+function discoverPage() {
+    return {
+        tab: 'matches',
+        submitting: false,
+        init() {
+            {% if has_results %}
+            this.tab = {% if matched_assets %}'matches'{% elif report %}'report'{% else %}'matches'{% endif %};
+            this.$nextTick(() => {
+                const el = document.getElementById('discover-results');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                this.renderReport();
+            });
+            {% endif %}
+        },
+        fillIntent(text) {
+            this.$refs.intentInput.value = text;
+            this.$refs.intentInput.focus();
+        },
+        renderReport() {
+            const el = document.getElementById('wizard-report-data');
+            const target = document.getElementById('wizard-report');
+            if (!el || !target) return;
+            const raw = JSON.parse(el.textContent);
+            if (typeof marked !== 'undefined') {
+                marked.setOptions({ breaks: true, gfm: true });
+                let html = marked.parse(raw);
+                if (typeof DOMPurify !== 'undefined') html = DOMPurify.sanitize(html);
+                target.innerHTML = html;
+            } else {
+                target.textContent = raw;
+            }
+        },
+    };
+}
+</script>
+{% endblock %}

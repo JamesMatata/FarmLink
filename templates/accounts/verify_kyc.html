@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Verify National ID{% endblock %}
+
+{% block content %}
+<section class="max-w-lg mx-auto px-6 py-16">
+    <div class="mb-10">
+        <p class="text-sm uppercase tracking-widest text-emerald-900 mb-3">KYC Verification</p>
+        <h1 class="text-3xl font-semibold text-slate-900 mb-3">National ID verification</h1>
+        <p class="text-slate-600 text-sm leading-relaxed">
+            FarmLink cross-references your Kenya National ID against official IPRS records
+            via the Smile ID Enhanced KYC API before granting access to the asset listing engine.
+        </p>
+    </div>
+
+    {% if pending_verification %}
+    <div class="border border-slate-200 rounded-md p-6 text-center">
+        <p class="text-sm text-slate-600 mb-2">Verification in progress for ID ending in</p>
+        <p class="text-lg font-mono text-emerald-900 mb-4">***{{ pending_verification.national_id_number|slice:"-4:" }}</p>
+        <p class="text-xs text-slate-400">Please wait or contact support if this persists.</p>
+    </div>
+    {% elif form %}
+    <form method="post" class="space-y-5 border border-slate-200 rounded-md p-6">
+        {% csrf_token %}
+
+        {% for field in form %}
+        <div>
+            {% if not field.is_hidden %}
+            <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1.5">
+                {{ field.label }}
+            </label>
+            {% endif %}
+            {{ field }}
+            {% if field.help_text %}
+            <p class="text-xs text-slate-400 mt-1">{{ field.help_text }}</p>
+            {% endif %}
+            {% if field.errors %}
+            <p class="text-xs text-red-700 mt-1">{{ field.errors.0 }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit"
+                class="w-full px-5 py-3 bg-emerald-900 text-white text-sm rounded-md hover:bg-emerald-800 transition-colors">
+            Submit for Verification
+        </button>
+    </form>
+    {% endif %}
+
+    <div class="border border-slate-200 rounded-md p-4 mt-8">
+        <p class="text-xs text-slate-500 leading-relaxed">
+            Your Full Name and National ID Number are transmitted securely to Smile ID
+            (country code KE) for government registry validation. Verified status is required
+            before creating agricultural asset listings.
+        </p>
+    </div>
+</section>
+{% endblock %}
